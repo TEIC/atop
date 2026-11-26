@@ -1655,7 +1655,7 @@
     from the base ODD.</xd:param>
     <xd:param name="pCustomSpec">The specification element for the
     same thing, but from the customization ODD (thus should have
-    mode="change".</xd:param>
+    mode="change").</xd:param>
     <xd:return>a sequence of 0 or more &lt;altIdent>, &lt;equiv>,
     &lt;gloss>, &lt;desc>, &lt;content>, and &lt;constraint> elements
     (that last one is only present if the current specification
@@ -1671,7 +1671,7 @@
     <xsl:apply-templates select="$pBaseSpec/@* except @mode" mode="#current"/>
     <xsl:apply-templates select="$pCustomSpec/@* except @mode" mode="#current"/>
     <xsl:text>&#x0A;</xsl:text>
-    <xsl:comment> *** ATOP: base version of {@ident} {local-name(.)} has been deleted, this (the merged or "change"d version) is being added </xsl:comment>
+    <xsl:comment> *** ATOP: base version of {$pBaseSpec/@ident} {local-name($pBaseSpec)} has been deleted, this (the merged or "change"d version) is being added </xsl:comment>
     <!--
         Have language: altIdent, gloss, desc, idno, and maybe valList
         Have (sub)?type: altIdent, gloss, desc, idno, 
