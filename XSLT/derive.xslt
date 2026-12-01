@@ -1399,7 +1399,7 @@
           <xsl:apply-templates select="@* except @mode" mode="#current"/>
           <xsl:attribute name="mode" select="'add'"/>
           <xsl:text>&#x0A;</xsl:text>
-          <xsl:comment> *** ATOP: base version has been deleted, this (the replacement version) is being added </xsl:comment>
+          <xsl:comment> *** ATOP: base version of {@ident} {local-name(.)} has been deleted, this (the replacement version) is being added </xsl:comment>
           <xsl:apply-templates select="node()" mode="#current"/>
         </xsl:copy>
       </xsl:when>
@@ -1472,7 +1472,7 @@
     <xsl:choose>
       <xsl:when test="atop:common-ident(.) = $tpChangeUs  and  ( @mode eq 'add'  or  not( @mode ) )">
         <xsl:text>&#x0A;</xsl:text>
-        <xsl:comment> *** ATOP: the base version of dataSpec {@ident} deleted here, as the merged (or "change"d version) is being added </xsl:comment>
+        <xsl:comment> *** ATOP: the base version of {@ident} dataSpec deleted here, as the merged (or "change"d version) is being added </xsl:comment>
       </xsl:when>
       <xsl:when test="atop:common-ident(.) = $tpChangeUs  and  @mode eq 'change'">
         <xsl:variable name="vBaseSpec" as="element(dataSpec)"
@@ -1707,7 +1707,6 @@
       <xsl:variable name="vThisLang" select=". cast as xs:string" as="xs:string"/>
       <xsl:for-each select="distinct-values( $vAllOurCategorizations )">
         <xsl:variable name="vThisCat" select="." as="xs:string"/>
-        <xsl:comment> DEBUG: I am having fun processing {$vThisLang} and {$vThisCat}! </xsl:comment>
         <xsl:apply-templates select="( $pCustomSpec/altIdent[ lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ], $pBaseSpec/altIdent[ lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ] )[1]" mode="#current"/>
         <xsl:apply-templates select="( $pCustomSpec/gloss[    lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ], $pBaseSpec/gloss[    lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ] )[1]" mode="#current"/>
         <xsl:apply-templates select="( $pCustomSpec/desc[     lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ], $pBaseSpec/desc[     lang( $vThisLang ) ][ atop:type-and-subtype-of(.) eq $vThisCat ] )[1]" mode="#current"/>
@@ -1722,11 +1721,12 @@
     <xsl:apply-templates select="$pBaseSpec/equiv"   mode="#current"/>
     <xsl:apply-templates select="$pCustomSpec/equiv" mode="#current"/>
     <!--
-        There is 0 or 1 <content> element; unless one or both have a
-        <valList> *child*, for now, at least, whatever is in the
-        customization simply replaces whatever is in the base ODD. We
-        may change that (based on presence of <valList> and @mode
-        values per #2929), but for now …
+        There is 0 or 1 <content> element in each specification (the
+        base and the custom); unless one or both have a <valList>
+        *child*, for now, at least, whatever is in the customization
+        simply replaces whatever is in the base ODD. We may change
+        that (based on presence of <valList> and @mode values per
+        #2929), but for now …
     -->
     <!-- Following line based in issue #2929 — If Council decides it differently, we may need to change this: -->
     <xsl:apply-templates select="( $pCustomSpec/content[ not( valList ) ], $pBaseSpec/content[ not( valList ) ] )[1]" mode="#current"/>
