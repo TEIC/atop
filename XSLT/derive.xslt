@@ -1415,8 +1415,9 @@
 
   <xd:doc>
     <xd:desc>Set up to merge a schema-level specifications that
-    customization indicates are being merged (i.e., "change"
-    specified as child of input &lt;schemaSpec>).</xd:desc>
+    customization indicates are being merged (i.e., set up to
+    process children of input &lt;schemaSpec> that have a @mode
+    of "change").</xd:desc>
   </xd:doc>
   <xsl:template match="schemaSpec" mode="atop:mPass09" as="element(schemaSpec)">
     <xsl:variable name="vChangeUs" select="child::*[ @mode eq 'change']!atop:common-ident(.)" as="xs:string*"/>
@@ -1720,28 +1721,65 @@
     -->
     <xsl:apply-templates select="$pBaseSpec/equiv"   mode="#current"/>
     <xsl:apply-templates select="$pCustomSpec/equiv" mode="#current"/>
-    <!--
-        There is 0 or 1 <content> element in each specification (the
-        base and the custom); unless one or both have a <valList>
-        *child*, for now, at least, whatever is in the customization
-        simply replaces whatever is in the base ODD. We may change
-        that (based on presence of <valList> and @mode values per
-        #2929), but for now …
-    -->
-    <!-- Following line based in issue #2929 — If Council decides it differently, we may need to change this: -->
-    <xsl:apply-templates select="( $pCustomSpec/content[ not( valList ) ], $pBaseSpec/content[ not( valList ) ] )[1]" mode="#current"/>
-    <xsl:if test="$pCustomSpec/content[ valList ]  or  $pBaseSpec/content[ valList ]">
-      <xsl:call-template name="atop:merge-value-lists">
-        <xsl:with-param name="pBaseValListParent"  select="$pBaseSpec/content[valList]"  as="element(content)?"/>
-        <xsl:with-param name="pCustomValListParent" select="$pCustomSpec/content[valList]" as="element(content)"/>
-      </xsl:call-template>
-    </xsl:if>
+    <!-- If there is a <content> in either customization or base spec,
+         process both of them. (Using apply-templates rather than
+         call-template so that we can have different processing based
+         on XSLT processing mode.) -->
+    <xsl:apply-templates select="( $pCustomSpec/content, $pBaseSpec/content )[1]" mode="#current">
+      <!-- application of template should return 1 <content> element -->
+      <xsl:with-param name="pCustomContent" select="$pCustomSpec/content" as="element(content)?"/>
+      <xsl:with-param name="pBaseContent" select="$pBaseSpec/content"     as="element(content)?"/>
+    </xsl:apply-templates>
     <!-- Note that per issue #???? we need not worry about a <valList> child -->
     <!-- Following line only will only ever fire if the spec we are currently processing is a <constraintSpec> -->
     <xsl:apply-templates select="( $pCustomSpec/constraint, $pBaseSpec/constraint )[1]" mode="#current"/>
     <!-- Q: Should <remarks> be handled here, or in the calling routine, ostensibly after the call to this routine? -->
   </xsl:template>
 
+  <xd:doc>
+    <xd:desc>
+      <xd:p>Perform the "change" operation on &lt;content>s.</xd:p>
+      <xd:p>NOTE: context node is ignored (as we do not know if it is
+      the customization spec or the base spec; we could check, but why
+      bother, we have them both as parameters, anyway).</xd:p>
+    </xd:desc>
+    <xd:param name="pCustomContent">the &lt;content> element from the customization ODD, if any</xd:param>
+    <xd:param name="pBaseContent">the &lt;content> element from the base ODD, if any</xd:param>
+  </xd:doc>
+  <xsl:template match="content" mode="atop:mPass09" as="element(content)">
+    <xsl:param name="pCustomContent" as="element(content)?"/>
+    <xsl:param name="pBaseContent"   as="element(content)?"/>
+    <xsl:message select="'debug09e: pCustom of '||$pCustomContent/ancestor::*[@ident][1]/@ident||', pBase of '||$pBaseContent/ancestor::*[@ident][1]/@ident"/>
+    <xsl:choose>
+      <xsl:when test="empty( $pBaseContent | $pCustomContent )">
+        <!-- no parameters supplied, just copy over matched node -->
+        <xsl:copy-of select="."/>
+      </xsl:when>
+      <xsl:when test="empty( $pCustomContent )">
+        <!-- no customization <content>, use base <content> -->
+        <xsl:sequence select="$pBaseContent"/>
+      </xsl:when>
+      <xsl:when test="$pCustomContent/valList  and  $pBaseContent/valList )">
+        <xsl:copy>
+          <xsl:apply-templates select="@*|valList" mode="#current"> <!-- <== need to write template that this tries to apply -->
+            <xsl:with-param name="tpCustomValList" tunnel="yes" select="$pCustomContent/valList"/>
+            <xsl:with-param name="tpBaseValList"   tunnel="yes" select="$pBaseContent/valList"/>
+          </xsl:apply-templates>
+        </xsl:copy>
+      </xsl:when>
+      <xsl:otherwise>
+        <!--
+            Either:
+            * a custom <content>, but no base <content>, was supplied as parameter
+            * both <content>s were provided as parameters, and we do
+              not need to do special <valList> processing, which only
+              happens if each has a *child* <valList>
+        -->
+        <xsl:sequence select="$pCustomContent"/>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+  
   <xd:doc>
     <xd:desc>
       <xd:p>Perform the "change" operation on the &lt;valList>
